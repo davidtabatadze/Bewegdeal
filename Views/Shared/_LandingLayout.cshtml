@@ -1,12 +1,27 @@
 ﻿@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 <!DOCTYPE html>
-<html lang="en" class="layout-navbar-fixed layout-wide"
+<html lang="de" class="layout-navbar-fixed layout-wide"
       data-skin="default" data-bs-theme="light"
       data-assets-path="/" data-template="front-page">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
     <title>@ViewData["Title"]</title>
+    @if (!string.IsNullOrWhiteSpace(ViewData["Description"] as string))
+    {
+        <meta name="description" content="@ViewData["Description"]" />
+        <meta property="og:description" content="@ViewData["Description"]" />
+    }
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bewegdeal" />
+    <meta property="og:locale" content="de_AT" />
+    <meta property="og:title" content="@ViewData["Title"]" />
+    <meta property="og:url" content="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}")" />
+    <meta property="og:image" content="@($"{Context.Request.Scheme}://{Context.Request.Host}/img/branding/icon-512.png")" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
 
     <!-- Sync theme from home/account pages — must run before stylesheets to prevent flash -->
     <script>
@@ -82,7 +97,9 @@
         : 'icon-base ri ri-moon-clear-line icon-24px';
         }
 
-        updateIcon(document.documentElement.getAttribute('data-bs-theme') || 'light');
+        var initial = document.documentElement.getAttribute('data-bs-theme') || 'light';
+        updateIcon(initial);
+        window.Helpers.switchImage(initial);
 
         document.getElementById('themeToggleBtn').addEventListener('click', function () {
         var current = document.documentElement.getAttribute('data-bs-theme') || 'light';
@@ -90,6 +107,7 @@
         window.Helpers.setStoredTheme(window.templateName, next);
         window.Helpers.setStoredTheme('vertical-menu-template', next);
         window.Helpers.setTheme(next);
+        window.Helpers.switchImage(next);
         updateIcon(next);
         });
         })();

@@ -209,6 +209,16 @@
              data-bs-parent="#settingsAccordion">
             <form asp-controller="Settings" asp-action="SaveRequest" method="post">
                 <div class="accordion-body p-4">
+                    <div class="alert alert-danger mb-4" role="alert">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="icon-base ri ri-error-warning-line me-2 icon-22px"></i>
+                            <strong>Mit Vorsicht verwenden</strong>
+                        </div>
+                        <ul class="mb-0">
+                            <li>Max. Bilder × Max. Bildgröße + Max. Videos × Max. Videogröße darf zusammen höchstens <strong>@ConstantEnum.RequestUploadMaxSize MB</strong> ergeben.</li>
+                            <li>Werte über diesem Limit werden nicht gespeichert.</li>
+                        </ul>
+                    </div>
                     <!-- Media required toggle -->
                     <div class="row justify-content-center g-5 pb-5">
                         <div class="col-auto d-flex align-items-center gap-3">
