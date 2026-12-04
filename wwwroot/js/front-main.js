@@ -1,6 +1,6 @@
 /**
  * Main - Front Pages
- * v1.0.4
+ * v1.0.5
  */
 'use strict';
 

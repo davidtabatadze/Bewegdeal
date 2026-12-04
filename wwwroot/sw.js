@@ -1,4 +1,4 @@
-const CACHE = 'bewegdeal-v1.0.4';
+const CACHE = 'bewegdeal-v1.0.5';
 
 const PRECACHE = [
   '/offline.html'
