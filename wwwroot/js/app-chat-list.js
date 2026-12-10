@@ -1,6 +1,6 @@
 ﻿/**
  * Chats List — Bewegdeal
- * v1.0.5
+ * v1.0.6
  */
 
 'use strict';

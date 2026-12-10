@@ -1,6 +1,6 @@
 ﻿/**
  * Global notification listener
- * v1.0.5
+ * v1.0.6
  * Connects to /hubs/chat, joins the user's personal group, and handles incoming
  * NewMessageNotification events with a Bootstrap toast + Browser Notification.
  */
