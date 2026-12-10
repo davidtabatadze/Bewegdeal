@@ -24,4 +24,10 @@
     <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Remove="LoadTests\**" />
+    <None Remove="LoadTests\**" />
+    <None Include="LoadTests\**" Exclude="LoadTests\results\**" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>

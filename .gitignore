@@ -368,3 +368,7 @@ FodyWeavers.xsd
 /bewegdeal.db-shm
 /bewegdeal.db-wal
 /Storage/
+
+# Load tests: raw results and reports stay outside the repository
+/LoadTests/results/
+/LoadTests/*.docx
