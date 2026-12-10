@@ -29,6 +29,10 @@ namespace Bewegdeal
             CultureInfo.DefaultThreadCurrentCulture = culture;
             CultureInfo.DefaultThreadCurrentUICulture = culture;
 
+            // ── Thread pool ─────────────────────────────────────────────
+            ThreadPool.GetMinThreads(out _, out var completionPortThreads);
+            ThreadPool.SetMinThreads(100, completionPortThreads);
+
             var builder = WebApplication.CreateBuilder(args);
 
             // ── MVC ──────────────────────────────────────────────────────────────
@@ -36,6 +40,9 @@ namespace Bewegdeal
 
             // ── SignalR ───────────────────────────────────────────────────────────
             builder.Services.AddSignalR();
+
+            // ── Request limit ───────────────────────────────────────────
+            builder.Services.AddRateLimiter(options => RequestLimitTool.Configure(options, builder.Configuration));
 
             // ── Authentication ────────────────────────────────────────────────────
             // Cookie auth is the primary scheme for in-scope controllers ([Authorize]).
@@ -159,6 +166,7 @@ namespace Bewegdeal
 
             app.UseHttpsRedirection();
             app.UseRouting();
+            app.UseRateLimiter();
             app.UseAuthentication();
             app.UseMiddleware<UserRefreshTool>();
             app.UseAuthorization();
@@ -171,10 +179,10 @@ namespace Bewegdeal
                 context.Response.ContentType = "application/javascript";
                 await context.Response.SendFileAsync(
                     Path.Combine(app.Environment.WebRootPath, "sw.js"));
-            });
+            }).DisableRateLimiting();
 
-            app.MapStaticAssets();
-            app.MapHub<ChatTool>("/hubs/chat");
+            app.MapStaticAssets().DisableRateLimiting();
+            app.MapHub<ChatTool>("/hubs/chat").DisableRateLimiting();
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Landing}/{action=Index}/{id?}")

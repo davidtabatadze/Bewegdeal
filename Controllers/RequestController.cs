@@ -4,6 +4,7 @@ using Bewegdeal.Services;
 using Bewegdeal.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Bewegdeal.Controllers;
 
@@ -47,6 +48,7 @@ public class RequestController(RequestService RequestService, RequestChatService
     }
 
     [HttpPost]
+    [DisableRateLimiting]
     [Authorize(Roles = UserRoleEnum.Customer)]
     public async Task<IActionResult> Create(RequestViewModel model)
     {
@@ -104,6 +106,7 @@ public class RequestController(RequestService RequestService, RequestChatService
     }
 
     [HttpPost]
+    [DisableRateLimiting]
     [Authorize(Roles = UserRoleEnum.Customer)]
     public async Task<IActionResult> Edit(RequestViewModel model)
     {

@@ -100,7 +100,7 @@ Views/
 
 ## Controllers
 
-- `XBaseController` — base controller; provides `UserId` (long), `UserRole` (string), `GetClaim<T>`, `HasClaim`, `RefreshClaim`; all app controllers inherit from it; `OnActionExecutionAsync` loads menu badge counts (DB) except for AJAX requests and error-page renders (`Response.StatusCode >= 400`)
+- `XBaseController` — base controller; provides `UserId` (long), `UserRole` (string), `GetClaim<T>`, `HasClaim`, `RefreshClaim`; all app controllers except `FileController` inherit from it; `OnActionExecutionAsync` loads menu badge counts (DB) except for AJAX requests and error-page renders (`Response.StatusCode >= 400`)
 - `LandingController` — public landing page; checks `User.Identity!.IsAuthenticated` to redirect logged-in users
 - `HomeController` — `[Authorize]`; checks `AcquaintedHIW` claim and role, redirects to `HowItWorks` or `Dashboard`; `Error(int? code)` is `[AllowAnonymous]`, no-store, no HTTP-method attribute (errors during POST re-execute as POST)
 - `DashboardController` — `[Authorize]`; `Index()` dispatches via `User.IsInRole()` to Admin/Company views or Request/List
@@ -108,8 +108,8 @@ Views/
 - `UserController` — `[Authorize(Roles=Administrator)]` on List/LoadUsers/UpdateUserStatus; `[Authorize]` on all Profile actions; actions: `UpdateAvatar`, `UpdateTheme`, `UpdateProfile`, `UpdatePassword`, `AcceptHIW`, `AcceptTerms`
 - `AccountController` — public; Login (issues cookie via `SignInAsync`), Logout (`SignOutAsync`), Register, ForgotPassword, ResetPassword, VerifyAccount, VerifyResend
 - `SettingsController` — `[Authorize(Roles=Administrator)]`; Index, SaveAboutUs, SaveTermsAndConditionsCustomer, SaveTermsAndConditionsCompany, SaveMobile, SaveInvoice, SaveRequest
-- `FileController` — public; `GET /File/Download?key=`
-- `RequestController` — `[Authorize]`; Create, Edit, View, List, Cancel; Create/Edit gate on `[Authorize(Roles=Customer)]`
+- `FileController` — public; `GET /File/Download?key=`; inherits plain `Controller` so downloads run no menu-badge DB queries; `[DisableRateLimiting]` (streams files, no DB)
+- `RequestController` — `[Authorize]`; Create, Edit, View, List, Cancel; Create/Edit gate on `[Authorize(Roles=Customer)]`; Create/Edit POST `[DisableRateLimiting]` (uploads up to 27 MB would hold a permit)
 - `RequestChatController` — `[Authorize]`; Visibility, Conversation (by requestNumber), Cancel, CancelAgreement, ProposalCancel; Initiate `[Authorize(Roles=Company)]`; Propose `[Authorize(Roles=Company)]`; ProposalReact `[Authorize(Roles=Customer)]`; ProposalCard
 - `ChatController` — `[Authorize(Roles=Administrator)]`; List, LoadChats, Conversation (by key), UpdateChatFraud
 - `InvoiceController` — `[Authorize]`; List, LoadInvoices; UpdateInvoiceStatus `[Authorize(Roles=Administrator)]`
@@ -260,7 +260,7 @@ Controllers/
 ├── ChatController.cs            # [Authorize(Roles=Admin)]; List, LoadChats, Conversation (by key), UpdateChatFraud
 ├── InvoiceController.cs         # [Authorize]; List, LoadInvoices; UpdateInvoiceStatus [Authorize(Roles=Admin)]
 ├── FraudWordController.cs       # [Authorize(Roles=Admin)]; Index, Create, Delete
-└── FileController.cs            # public; Download
+└── FileController.cs            # public; Download; inherits Controller (not XBaseController); not rate limited
 Data/
 ├── Base/
 │   ├── IEntity.cs               # Marker interface
@@ -398,6 +398,8 @@ Tools/
 │                                #   on cache miss: fetches user status + settings (via CacheKeyEnum.Settings);
 │                                #   sets HttpContext.Items["ShowTCModal"] if role-specific TermsAcceptDate < ContentDate
 │                                #   (non-admin only); signs out blocked/missing users; TTL = UserCacheTimeout
+├── RequestLimitTool.cs          # Static; Configure(RateLimiterOptions, IConfiguration) — global concurrency limiter;
+│                                #   OnRejected: 503 text/plain German message + Retry-After, warning log max once/minute
 └── ChatTool.cs                  # SignalR Hub (in Tools/, not Hubs/); delegates to ChatHubService
                                  #   Methods: Join(chatKey), Send(chatKey, content), MarkRead(chatKey), Notify()
                                  #   Notify() passes UserId + Context.ConnectionId to ChatHubService.Notify
@@ -690,7 +692,9 @@ UserProfileModel? profile = await userService.GetProfile(userId);
 - **Remember-me**: `IsPersistent = true` + `ExpiresUtc = +30 days` in `AuthenticationProperties` passed to `SignInAsync`
 - **No session** — sessions were fully removed; `IMemoryCache` is used by `UserRefreshTool`
 - **Data Protection** — `AddDataProtection().SetApplicationName("Bewegdeal")`; keys (login cookie, antiforgery, TempData) persisted to `DataProtection:KeysPath` when set (prod: `/var/lib/bewegdeal/keys`), else ASP.NET default location (dev)
-- **Middleware order**: `UseForwardedHeaders` → `UseExceptionHandler`/`UseHsts` (prod only) → `UseStatusCodePagesWithReExecute` → `UseHttpsRedirection` → `UseRouting` → `UseAuthentication` → `UseMiddleware<UserRefreshTool>` → `UseAuthorization`
+- **Middleware order**: `UseForwardedHeaders` → `UseExceptionHandler`/`UseHsts` (prod only) → `UseStatusCodePagesWithReExecute` → `UseHttpsRedirection` → `UseRouting` → `UseRateLimiter` → `UseAuthentication` → `UseMiddleware<UserRefreshTool>` → `UseAuthorization`
+- **Request limit**: global concurrency limiter (`RequestLimitTool`) — at most `RateLimit:PermitLimit` (32) requests in progress, `RateLimit:QueueLimit` (100) waiting (async, no thread/DB connection), the rest get an immediate 503 with a German message; prevents the MySQL pool (100) from being exhausted — Oracle's MySql.Data blocks a thread-pool thread while waiting for a pooled connection, which froze the app at 80 page views/s in the stress test. Not limited (`DisableRateLimiting`): `/hubs/chat`, `MapStaticAssets`, `/sw.js`, `File/Download`, Request Create/Edit POST. Tune in prod via `RateLimit__PermitLimit` / `RateLimit__QueueLimit` in the env file
+- **Thread pool**: `ThreadPool.SetMinThreads(100, …)` at the top of `Main` — safety net so threads blocked on the DB pool cannot starve the app
 - **Reverse proxy**: production runs behind Caddy (HTTPS terminated there, forwarded over HTTP to 127.0.0.1:5000); `UseForwardedHeaders` (XForwardedFor + XForwardedProto, loopback-only trust by default) must stay first so `Request.Scheme`, cookie `Secure` flags, HSTS and generated absolute links (reset email, `BaseUrl`) are https
 - **Database**: SQLite or MySQL via EF Core — `Database:Provider` in appsettings (`"sqlite"` or `"mysql"`)
 - **Table prefix**: `Database:TablePrefix` — production uses `prod_` (`Database__TablePrefix=prod_` in `/etc/bewegdeal/bewegdeal.env`), so tables are `prod_Users`, `prod_Settings` …; EF index names include the prefix, so switching prefix means fresh tables, not renaming

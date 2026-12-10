@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.StaticFiles;
 
 namespace Bewegdeal.Controllers
 {
-    public class FileController(IConfiguration configuration, IWebHostEnvironment environment) : XBaseController
+    [DisableRateLimiting]
+    public class FileController(IConfiguration configuration, IWebHostEnvironment environment) : Controller
     {
         private readonly string _basePath = Path.IsPathRooted(configuration["Storage:Local:Path"] ?? "")
             ? configuration["Storage:Local:Path"]!
