@@ -52,18 +52,24 @@ namespace Bewegdeal.Data.Repositories
                                 .SetProperty(p => p.IsRead, true)
                             );
 
-        public async Task<ChatMessageEntity?> GetMessageUnread(long userId, long excludeId = 0)
+        public async Task<ChatMessageEntity?> GetMessageUnread(long userId)
         {
-            var chats = await Context.Chats
-                                     .Where(c => c.Status != ChatStatusEnum.Cancelled)
-                                     .Where(c => c.CustomerId == userId || c.CompanyId == userId)
-                                     .Select(BuildSelect<ChatEntity>([nameof(ChatEntity.Id)]))
-                                     .ToListAsync();
-            var chatIds = chats.Select(c => c.Id).ToList().Concat([0]);
+            var chatIds = await Context.Chats
+                                       .Where(c => c.Status != ChatStatusEnum.Cancelled)
+                                       .Where(c => c.CustomerId == userId || c.CompanyId == userId)
+                                       .Select(c => c.Id)
+                                       .ToListAsync();
+
+            if (chatIds.Count == 0)
+            {
+                return null;
+            }
 
             return await Context.ChatMessages
-                                .Where(m => m.Id != excludeId && chatIds.Contains(m.ChatId) && m.SenderId != userId && !m.IsRead)
-                                .OrderByDescending(m => m.Id)
+                                .Where(m => m.Id == Context.ChatMessages
+                                                           .Where(u => chatIds.Contains(u.ChatId) && !u.IsRead && u.SenderId != userId)
+                                                           .Where(u => !u.Content.StartsWith(ConstantEnum.ProposalPrefix))
+                                                           .Max(u => (long?)u.Id))
                                 .FirstOrDefaultAsync();
         }
 

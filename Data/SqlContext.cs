@@ -191,6 +191,7 @@ namespace Bewegdeal.Data
                 e.HasIndex(r => r.Service);
                 e.HasIndex(r => r.CompanyId);
                 e.HasIndex(r => r.CustomerId);
+                e.HasIndex(r => new { r.CustomerId, r.Status });
                 e.HasIndex(r => r.AgreementId);
 
                 e.Property(r => r.Number).IsRequired().HasMaxLength(36);
@@ -360,6 +361,8 @@ namespace Bewegdeal.Data
                 e.HasIndex(c => c.RequestNumber);
                 e.HasIndex(c => c.Fraud);
                 e.HasIndex(c => c.Status);
+                e.HasIndex(c => c.CustomerId);
+                e.HasIndex(c => new { c.CompanyId, c.Status });
 
                 e.Property(c => c.Key).IsRequired().HasMaxLength(32);
                 e.Property(r => r.RequestNumber).IsRequired().HasMaxLength(36);
@@ -382,6 +385,7 @@ namespace Bewegdeal.Data
                 e.Property(m => m.Id).ValueGeneratedOnAdd();
 
                 e.HasIndex(m => m.ChatId);
+                e.HasIndex(m => new { m.ChatId, m.IsRead });
                 e.HasIndex(m => m.SenderId);
 
                 e.Property(m => m.ChatId).IsRequired();

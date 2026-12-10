@@ -22,11 +22,6 @@ namespace Bewegdeal.Services
                 [nameof(RequestEntity.Id), nameof(RequestEntity.Status), nameof(RequestEntity.CustomerId)]
             );
             var requestChat = await ChatService.GetActual(requestNumber, userId, userRole);
-            var companyChat = await ChatService.Get(new ChatFilter
-            {
-                CompanyId = userId,
-                Status = ChatStatusEnum.Ongoing
-            });
             var mode = ChatModeEnum.None;
 
             if (requestChat is not null)
@@ -35,6 +30,12 @@ namespace Bewegdeal.Services
             }
             else if (userRole == UserRoleEnum.Company)
             {
+                var companyChat = await ChatService.Get(new ChatFilter
+                {
+                    CompanyId = userId,
+                    Status = ChatStatusEnum.Ongoing
+                }, [nameof(ChatEntity.Id)]);
+
                 if (companyChat is not null)
                 {
                     mode = ChatModeEnum.Queued;

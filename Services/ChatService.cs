@@ -29,14 +29,9 @@ namespace Bewegdeal.Services
         public async Task<int> Count(ChatFilter filter)
             => await ChatRepository.Count(filter);
 
-        public async Task<ChatUnreadSummary?> GetMessageUnread(long userId, long excludeId = 0)
+        public async Task<ChatUnreadSummary?> GetMessageUnread(long userId)
         {
-            var message = await ChatRepository.GetMessageUnread(userId, excludeId);
-
-            if ((message?.Content ?? "").StartsWith(ConstantEnum.ProposalPrefix))
-            {
-                message = await ChatRepository.GetMessageUnread(userId, message?.Id ?? 0);
-            }
+            var message = await ChatRepository.GetMessageUnread(userId);
 
             if (message is null)
             {
